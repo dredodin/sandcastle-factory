@@ -5,9 +5,9 @@ const TRAILER = "Issue: #";
 // Git's standard subject for merging `branch` into `into`.
 export const mergeSubject = (branch: string, into: string): string => `Merge branch '${branch}' into ${into}`;
 
-// The `-m` messages of an item's merge commit into `into`. An item without an issue records the root.
-export const messagesFor = (item: Item, root: number, into: string): readonly string[] =>
-  [mergeSubject(item.branch, into), `${TRAILER}${hasIssue(item) ? item.issue : root}`];
+// The `-m` messages of an item's merge commit into `into`. An item without an issue records none: `Issue: #<root>` means the root was merged.
+export const messagesFor = (item: Item, into: string): readonly string[] =>
+  hasIssue(item) ? [mergeSubject(item.branch, into), `${TRAILER}${item.issue}`] : [mergeSubject(item.branch, into)];
 
 // The short hash of the merge commit that has `tip` as a parent, among `<short hash> <parent hashes>` lines; "" when none has.
 export const mergeCommitOf = (lines: readonly string[], tip: string): string =>

@@ -13,7 +13,7 @@ The factory told its commits from a human's by a `SANDCASTLE:` subject prefix. R
 **A factory commit is one whose committer name is `sandcastle-factory`.** Everything else is a human's.
 
 - The harness sets `GIT_COMMITTER_NAME` in every sandbox kind, `none` included, and the same name on the merges it makes on the host. The committer email and the author stay the human's.
-- Subjects follow the repo's own rules. Merge commits take git's standard subject plus an `Issue: #<N>` line.
+- Subjects follow the repo's own rules. Merge commits take git's standard subject plus an `Issue: #<N>` line where the item has an issue.
 - Merge commits are read back without their subject: issues by the `Issue: #<N>` line, an item's merge commit by its parent, the item branch's tip.
 
 ## Considered and rejected
