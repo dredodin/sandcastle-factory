@@ -1,4 +1,5 @@
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
+import { promisify } from "node:util";
 
 const OPTIONS = { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 } as const;
 
@@ -9,6 +10,10 @@ export const sh = (cwd: string, command: string, ...args: readonly string[]): st
 // Like `sh`, feeding `input` to the command's stdin.
 export const shIn = (cwd: string, input: string, command: string, ...args: readonly string[]): string =>
   execFileSync(command, args, { ...OPTIONS, cwd, input }).trim();
+
+// Like `sh`, without blocking the event loop; a failure's error carries `code`, `stdout` and `stderr`.
+export const shAsync = async (cwd: string, command: string, ...args: readonly string[]): Promise<string> =>
+  (await promisify(execFile)(command, args, { ...OPTIONS, cwd })).stdout.trim();
 
 export const succeeds = (cwd: string, command: string, ...args: readonly string[]): boolean => {
   try {
