@@ -12,7 +12,8 @@ For each branch:
 
 Rules for this run:
 
-- Commit subjects start with `SANDCASTLE:` and the body carries an `Issue: #<N>` line; the commands above already do.
+- Commit subjects follow the repo's own commit rules (hook configuration, contributing docs, agent instructions file, recent history); no rules: a short subject saying what changed. Never an invented ticket key.
+- A commit hook that refuses a merge message: rewrite its subject by those rules, keep the `Issue: #<N>` line.
 - `{{VERIFY}}` before every commit; never commit red. Never an empty commit, never `--no-verify`, never weaken a check to make it pass.
 - Leave nothing uncommitted.
 - Nobody is there to answer: never ask a question, decide and go on.

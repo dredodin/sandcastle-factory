@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DISCLAIMER, type Cycle } from "./run.mjs";
-import { githubUrl, verifyCommand } from "./names.mjs";
+import { COMMITTER, githubUrl, verifyCommand } from "./names.mjs";
 
 // Where an item comes from: an issue, or `work` the plan made from a review report or PR comments.
 const SOURCES = ["issue", "review", "comment"] as const;
@@ -85,6 +85,7 @@ export const implementRunOf = (
       REPO_NAME: item.repo,
       VERIFY: verifyCommand(item.repo),
       OTHER_BRANCHES: context.otherBranches,
+      COMMITTER,
     },
     name: `implement ${itemId(item)}`,
     logBase: `implement-${itemId(item)}`,
