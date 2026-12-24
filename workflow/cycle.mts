@@ -14,7 +14,7 @@ import { inParallel } from "../shared/parallel.mjs";
 import { workOf } from "../shared/candidates.mjs";
 import { mergeCommitOf } from "../shared/merge-record.mjs";
 import { cycleEnds } from "../shared/record.mjs";
-import { conflictsWithBase, fetched, mergeSubjects, openPrLines } from "../shared/repo.mjs";
+import { conflictsWithBase, fetched, mergeParents, openPrLines, tipOf } from "../shared/repo.mjs";
 import type { Run } from "../shared/run.mjs";
 import { withSandbox } from "../shared/sandbox.mjs";
 import { repoNamed, type Repo, type Workspace } from "../shared/workspace.mjs";
@@ -93,9 +93,9 @@ const cycle = async (
   const leftOut = done.length === 0 ? [] : await merge(current, done);
   if (done.length === 0) log.info("No item committed. Nothing to merge.");
   const ends = cycleEnds(items.map((item, index) => ({ item, outcome: outcomes[index]!.outcome })), leftOut);
-  const subjects = new Map([...new Set(ends.merged.map((item) => item.repo))].map((name) => [name, mergeSubjects(repoNamed(run.workspace, name), run.branch)]));
+  const parents = new Map([...new Set(ends.merged.map((item) => item.repo))].map((name) => [name, mergeParents(repoNamed(run.workspace, name), run.branch)]));
   run.record.addMerged(ends.merged.map((item) => {
-    const commit = mergeCommitOf(subjects.get(item.repo) ?? [], item);
+    const commit = mergeCommitOf(parents.get(item.repo) ?? [], tipOf(repoNamed(run.workspace, item.repo), item.branch));
     if (commit === "") log.warn(`  ${itemId(item)}: no merge commit found on \`${run.branch}\`; its comments get no reply.`);
     return { item, commit };
   }));

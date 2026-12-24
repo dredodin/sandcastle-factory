@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { z } from "zod";
 import { assertNoOpenTake, freeItemBranch, nextTakeBranch, pickLatestTake, type LatestTake, type RepoPrs, type RunKey } from "./branches.mjs";
 import { issuesIn } from "./merge-record.mjs";
-import { githubUrl } from "./names.mjs";
-import { sh, succeeds } from "./shell.mjs";
+import { COMMITTER, githubUrl } from "./names.mjs";
+import { sh, shEnv, succeeds } from "./shell.mjs";
 import type { Repo, Workspace } from "./workspace.mjs";
 import { parseWorktrees } from "./worktrees.mjs";
 
@@ -91,9 +91,12 @@ export const hasFileDiff = (repo: Repo, branch: string, into: string): boolean =
 export const mergeMessages = (repo: Repo, branch: string): readonly string[] =>
   sh(repo.path, "git", "log", "--merges", "--reverse", "--format=%B%x00", `${repo.base}..${branch}`).split("\0");
 
-// `<short hash> <subject>` of each merge commit the branch carries past the default branch.
-export const mergeSubjects = (repo: Repo, branch: string): readonly string[] =>
-  sh(repo.path, "git", "log", "--merges", "--format=%h %s", `${repo.base}..${branch}`).split("\n");
+// `<short hash> <parent hashes>` of each merge commit the branch carries past the default branch.
+export const mergeParents = (repo: Repo, branch: string): readonly string[] =>
+  sh(repo.path, "git", "log", "--merges", "--format=%h %P", `${repo.base}..${branch}`).split("\n");
+
+// The full hash of the branch's tip.
+export const tipOf = (repo: Repo, branch: string): string => sh(repo.path, "git", "rev-parse", `refs/heads/${branch}`);
 
 export const branchExists = (repo: Repo, branch: string): boolean =>
   succeeds(repo.path, "git", "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`);
@@ -121,7 +124,7 @@ export const worktreeOf = (repo: Repo, branch: string): string | undefined =>
 const mergeOrigin = (cwd: string, repo: Repo, branch: string): void => {
   const remote = `origin/${branch}`;
   try {
-    sh(cwd, "git", "merge", "--no-edit", remote);
+    shEnv(cwd, { GIT_COMMITTER_NAME: COMMITTER }, "git", "merge", "--no-edit", remote);
   } catch {
     sh(cwd, "git", "merge", "--abort");
     const commits = (range: string): string => sh(cwd, "git", "log", "--format=  %h %s", range) || "  (none)";

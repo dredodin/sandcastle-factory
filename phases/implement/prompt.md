@@ -18,7 +18,7 @@ The same change may continue in other repos, on the same branch name. Their bran
 
 ## Recent Sandcastle commits (last 10)
 
-!`git log --oneline --grep="SANDCASTLE" -10`
+!`git log --oneline --committer="{{COMMITTER}}" -10`
 
 # Run conditions
 
@@ -26,7 +26,9 @@ The same change may continue in other repos, on the same branch name. Their bran
 - Branch `{{BRANCH}}`. The commit you started from, the fixed point for your review step: !`git rev-parse HEAD`
 - Nobody is there to answer: never ask a question, decide and go on. Where a decision is needed, make it, keep it as small as the work allows, and record it in the commit message. Where the work is genuinely under-specified, stop rather than guess wide.
 - Run `{{VERIFY}}` before every commit. Red: fix, never commit. Never `--no-verify`. Never weaken, skip or delete a check to make a commit pass: a check that refuses is right until an issue says otherwise.
-- Commits: the subject starts with `SANDCASTLE:`. The body has an `Issue: #{{ISSUE}}` line, says what changed and which decisions were made.
+- Commit subjects follow the repo's own commit rules (hook configuration, contributing docs, agent instructions file, recent history); no rules: a short subject saying what changed.
+- A ticket key the rules require comes from the issue or the root issue; not named there: `cannot finish`, never an invented key.
+- Commit bodies have an `Issue: #{{ISSUE}}` line and say what changed and which decisions were made.
 - Leave nothing uncommitted: that fails the run.
 - Cannot finish: leave nothing uncommitted.
 

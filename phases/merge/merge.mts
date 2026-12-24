@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { itemId, type Item } from "../../shared/item.mjs";
 import { log, timedPhase } from "../../shared/logger.mjs";
-import { mergeCommand, messagesFor } from "../../shared/merge-record.mjs";
+import { mergeCommand, mergeSubject, messagesFor } from "../../shared/merge-record.mjs";
 import { verifyCommand } from "../../shared/names.mjs";
 import { inParallel } from "../../shared/parallel.mjs";
 import { promptPath } from "../../shared/paths.mjs";
@@ -56,7 +56,7 @@ export const merge = async (cycle: Cycle, items: readonly Item[]): Promise<reado
       "merge",
       items
         .filter((item) => item.repo === repo.name)
-        .map((item) => ({ of: item, branch: item.branch, command: mergeCommand(item.branch, messagesFor(item)), brings: `${itemId(item)}: ${item.title}` })),
+        .map((item) => ({ of: item, branch: item.branch, command: mergeCommand(item.branch, messagesFor(item, cycle.branch)), brings: `${itemId(item)}: ${item.title}` })),
     ),
   );
   return unmerged.flat();
@@ -66,7 +66,7 @@ export const merge = async (cycle: Cycle, items: readonly Item[]): Promise<reado
 export const mergeDefaults = async (cycle: Cycle, repos: readonly Repo[]): Promise<void> => {
   const unmerged = await inParallel(repos, (repo) => repo.name, (repo) =>
     runMerge(cycle, repo, "merge-default", [
-      { of: repo, branch: repo.base, command: mergeCommand(repo.base, [`SANDCASTLE: merge ${repo.base}`]), brings: "brings the branch up to date" },
+      { of: repo, branch: repo.base, command: mergeCommand(repo.base, [mergeSubject(repo.base, cycle.branch)]), brings: "brings the branch up to date" },
     ]),
   );
   if (unmerged.flat().length > 0) throw new Error(`Merge of the default branch failed in ${unmerged.flat().map((left) => left.name).join(", ")}.`);

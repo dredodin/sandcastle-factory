@@ -9,7 +9,7 @@ import { message } from "./cli.mjs";
 import type { Env } from "./env.mjs";
 import { log, timed, timedPhase } from "./logger.mjs";
 import { parseMounts } from "./mounts.mjs";
-import { imageName, repoDir } from "./names.mjs";
+import { COMMITTER, imageName, repoDir } from "./names.mjs";
 import { SANDBOX_CODEX_LOGIN, hostCodexLogin } from "./paths.mjs";
 import { branchExists, worktreeOf } from "./repo.mjs";
 import { sh, shAsync, shIn } from "./shell.mjs";
@@ -39,12 +39,14 @@ const repoMounts = (workspace: Workspace, repo: Repo) => {
 };
 
 const providerFor = ({ workspace, env }: SandboxContext, repo: Repo): SandboxProvider => {
+  // Every commit made in the sandbox carries the mark; the committer email stays git's, the human's.
+  const vars = { ...env.secrets, GIT_COMMITTER_NAME: COMMITTER };
   // `none` has no mounts: agents run on the host. Its `mounts` file is not even read.
-  if (env.sandbox === "none") return noSandbox({ env: env.secrets });
+  if (env.sandbox === "none") return noSandbox({ env: vars });
   // Read-write: a token refresh inside the sandbox must land on the host login, not invalidate it.
   const codexLogin = env.mountCodexLogin ? [{ hostPath: hostCodexLogin(), sandboxPath: SANDBOX_CODEX_LOGIN }] : [];
   const mounts = [...codexLogin, ...repoMounts(workspace, repo)];
-  const options = { imageName: imageName(workspace.home.name, repo.name), env: env.secrets, mounts };
+  const options = { imageName: imageName(workspace.home.name, repo.name), env: vars, mounts };
   return env.sandbox === "docker" ? docker(options) : podman(options);
 };
 
