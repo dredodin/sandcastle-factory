@@ -115,7 +115,7 @@ The repo's own check every agent runs before each commit. A red verify script me
 _Avoid_: CI, pre-commit hook
 
 **Pre-run hook**:
-A repo's own script, optional, at `.sandcastle/repos/<name>/hooks/pre-run.sh`: run on the host once per run, before the repo's first sandbox, with the run's start ref. A failure stops the run.
+A repo's own script, optional, at `.sandcastle/repos/<name>/hooks/pre-run.sh`, run on the host before a run's first sandbox of that repo.
 _Avoid_: setup script, git hook
 
 **Deep verify script**:
