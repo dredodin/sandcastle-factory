@@ -6,7 +6,7 @@ Head: `{{INTEGRATION_BRANCH}}`. Title: `{{ROOT_TITLE}}`.
 
 Nobody is there to answer: never ask a question, decide and go on.
 
-AFK rules of this run: commit subjects start with `SANDCASTLE:`, the body has `Issue: #<N>`; every commit is preceded by `{{VERIFY}}`, never committed red; never `--no-verify`, never weaken a check to pass; nothing is left uncommitted. You commit nothing, so you run no check.
+AFK rules of this run: commit bodies have `Issue: #<N>`; every commit is preceded by `{{VERIFY}}`, never committed red; never `--no-verify`, never weaken a check to pass; nothing is left uncommitted. You commit nothing, so you run no check.
 
 ## Commits
 

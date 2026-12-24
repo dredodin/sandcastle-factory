@@ -1,5 +1,5 @@
 import { log, timedPhase } from "../../shared/logger.mjs";
-import { deepVerifyCommand } from "../../shared/names.mjs";
+import { COMMITTER, deepVerifyCommand } from "../../shared/names.mjs";
 import { promptPath } from "../../shared/paths.mjs";
 import { rejectedText } from "../../shared/record.mjs";
 import { reviewReport, type ReviewPass } from "../../shared/review-report.mjs";
@@ -23,6 +23,7 @@ export const review = async (run: Run, repo: Repo): Promise<ReviewPass> => {
       DEEP_VERIFY: deepVerifyCommand(repo.name, repo.base),
       OTHER_BRANCHES: otherBranchesText(run.integrations.opened(), repo.name, run.branch),
       REJECTED: rejectedText(run.record.rejected()),
+      COMMITTER,
     },
     name: "review",
     idleTimeoutSeconds: IDLE_TIMEOUT_SECONDS,

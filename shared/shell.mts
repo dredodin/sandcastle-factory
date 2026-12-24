@@ -6,6 +6,10 @@ const OPTIONS = { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 } as const;
 export const sh = (cwd: string, command: string, ...args: readonly string[]): string =>
   execFileSync(command, args, { ...OPTIONS, cwd }).trim();
 
+// Like `sh`, with `env` over the process environment.
+export const shEnv = (cwd: string, env: Readonly<Record<string, string>>, command: string, ...args: readonly string[]): string =>
+  execFileSync(command, args, { ...OPTIONS, cwd, env: { ...process.env, ...env } }).trim();
+
 // Like `sh`, feeding `input` to the command's stdin.
 export const shIn = (cwd: string, input: string, command: string, ...args: readonly string[]): string =>
   execFileSync(command, args, { ...OPTIONS, cwd, input }).trim();

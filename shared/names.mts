@@ -19,6 +19,9 @@ export const imageName = (home: string, repo: string): string => `sandcastle:${h
 // Where the Containerfile and the scripts of a repo live, relative to the home repo root.
 export const repoDir = (repo: string): string => `.sandcastle/repos/${repo}`;
 
+// The committer name of every factory commit: the mark that tells it from a human's. The author stays the human.
+export const COMMITTER = "sandcastle-factory";
+
 // The command agents run before every commit in a worktree of the repo.
 export const verifyCommand = (repo: string): string => `bash ${repoDir(repo)}/verify.sh`;
 

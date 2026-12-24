@@ -151,3 +151,4 @@ Decisions:
 | [0007](docs/adr/0007-the-kanban-status-is-the-run-state.md) | The Kanban Status is the state of a run | accepted |
 | [0008](docs/adr/0008-agents-only-read-github.md) | Agents only read GitHub | accepted |
 | [0009](docs/adr/0009-a-run-claims-its-root-through-a-named-pipe.md) | A run claims its root through a named pipe per root | accepted |
+| [0010](docs/adr/0010-factory-commits-are-marked-by-the-committer.md) | Factory commits are marked by the committer | accepted |
