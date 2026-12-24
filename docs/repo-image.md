@@ -26,7 +26,7 @@ The factory only mounts. Everything else is the repo's: `ENV` in the `Containerf
 
 ### Pre-run hook
 
-`.sandcastle/repos/<name>/hooks/pre-run.sh`, optional: the factory runs it with `bash` on your machine, once per run, before the repo's first sandbox opens. Only for repos the run uses, also with `SANDBOX=none`.
+Optional: the factory runs the hook with `bash` on your machine, once per run, before the repo's first sandbox opens. Only for repos the run uses, also with `SANDBOX=none`.
 
 - Working directory: the root of the repo's clone, your working copy. Read files from `$1`, not from disk: `git show "$1:package-lock.json"`.
 - `$1`: the ref the run starts from. Take: `origin/<default branch>`. Resume: the take branch, or the default branch for a repo new to the take.
@@ -35,7 +35,7 @@ The factory only mounts. Everything else is the repo's: `ENV` in the `Containerf
 - Non-zero exit: the run stops; the error names the hook and ends with its output.
 - Decide yourself whether there is work, for example by a lockfile hash.
 
-Example: Windows host, Linux sandbox, npm packages from a private feed. `mounts` maps the host npm cache, `setup.sh` runs `npm ci --offline`. `hooks/pre-run.sh`:
+Example: Windows host, Linux sandbox, npm packages from a private feed. `mounts` maps the host npm cache, `setup.sh` runs `npm ci --offline`. The hook:
 
 ```sh
 #!/bin/bash
