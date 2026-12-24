@@ -18,7 +18,7 @@ Hand it a GitHub issue, walk away, come back to a pull request. AI agents plan t
     <!-- gh-token-organisation:start -->
     Repository access: every Workspace repo.
     Repository permissions: Contents, Issues, Pull requests, Workflows read/write; Metadata read.
-    Organisation permissions: Projects read/write.
+    Organisation permissions: Projects read/write; Members read.
     <!-- gh-token-organisation:end -->
 
   Agents get `GH_TOKEN` with all its rights: [ADR-0004](docs/adr/0004-who-writes-what.md) limits their writes through prompts and the harness, not the token. Use the smallest token that works.
