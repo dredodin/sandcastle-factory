@@ -19,13 +19,17 @@ export type PlanSession = (prompt: string, options: ResumeSandboxRunResultOption
 export const freshPlan = (run: Run): PlanSession => async (prompt, options) =>
   (await run.integrations.get(run.workspace.home)).run({ ...options, agent: run.agents.PLAN, prompt, maxIterations: 1 });
 
-// What to do now: the unblocked sub-issues among those the Kanban has in Ready for agent, moved to Agent working; the root when it has no sub-issues.
-// The plan agent runs in the home repo's integration worktree; `openPrsText` lists the run's open PRs to read comments from (resume, and each Wave after the first).
+// What to do now: the unblocked issues among the `candidates`, sub-issues moved to Agent working, and `work` items.
+// The plan agent runs in the home repo's integration worktree; `openPrs` lists the run's open PRs to read comments from (resume, and each Wave after the first).
 // `next` resumes this plan's session when the provider can (sandcastle's `resume`), else starts fresh.
-export const plan = async (cycle: Cycle, openPrsText: string, session: PlanSession): Promise<Plan & { readonly next: PlanSession }> => {
+export const plan = async (
+  cycle: Cycle,
+  openPrs: readonly string[],
+  candidates: readonly number[],
+  session: PlanSession,
+): Promise<Plan & { readonly next: PlanSession }> => {
   const { workspace, branch } = cycle;
   const { home, repos } = workspace;
-  const ready = cycle.kanban.inStatus("Ready for agent");
   // A take's first cycle creates the home branch here, before the plan agent runs.
   await cycle.integrations.get(home);
   const prompt = fillPrompt(readFileSync(promptPath("plan"), "utf8"), {
@@ -35,8 +39,8 @@ export const plan = async (cycle: Cycle, openPrsText: string, session: PlanSessi
     HOME_SLUG: home.slug,
     HOME_NAME: home.name,
     REPOS: reposText(home.name, repos),
-    READY: ready.length === 0 ? "(none)" : ready.map((issue) => `#${issue}`).join(", "),
-    OPEN_PRS: openPrsText,
+    CANDIDATES: candidates.length === 0 ? "(none)" : candidates.map((issue) => `#${issue}`).join(", "),
+    OPEN_PRS: openPrs.length === 0 ? "(none: the take has no open PR yet)" : openPrs.join("\n"),
     REVIEW_REPORTS: reportsText(cycle.record.reports()),
     REJECTED: rejectedText(cycle.record.rejected()),
     HANDLED: handledText(cycle.record.handled()),
@@ -50,8 +54,13 @@ export const plan = async (cycle: Cycle, openPrsText: string, session: PlanSessi
 
   const planned = extract(result.stdout, "plan", planOutputSchema(repos));
   cycle.record.reject(planned.rejected);
-  // An item without an issue has no card to move.
-  const started = await Promise.all(planned.items.map(async (item) => !hasIssue(item) || (await cycle.kanban.move(Number(item.issue), "planned", ""))));
+  // An item without an issue has no card to move; an issue that is no candidate is dropped.
+  const started = await Promise.all(planned.items.map(async (item) => {
+    if (!hasIssue(item)) return true;
+    if (candidates.includes(Number(item.issue))) return cycle.kanban.move(Number(item.issue), "planned", "");
+    log.warn(`  #${item.issue}: not a candidate, dropped.`);
+    return false;
+  }));
   const branched = takenItems(planned.items, started).map(({ item, position, slug }) => ({ position, item: { ...item, branch: itemBranch(repoNamed(workspace, item.repo), branch, slug) } }));
   const items = branched.map(({ item }) => item);
   cycle.record.handle(handledOf(planned.comments, branched.map(({ position, item }) => ({ position, branch: item.branch }))));

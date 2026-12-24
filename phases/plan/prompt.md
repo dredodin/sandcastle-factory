@@ -14,9 +14,9 @@ AFK rules of this run, for you and every agent after you: commit bodies have `Is
 
 An issue's `repo:<name>` label says which repo its work is done in; no `repo:` label means the home repo. Two `repo:` labels, or an unknown one: the item goes to the home repo. A `repo:` label on a root that has sub-issues routes nothing: each sub-issue goes by its own label.
 
-## Ready for agent
+## Candidates
 
-The sub-issues you may plan: {{READY}}
+The only issues you may plan, the root included: {{CANDIDATES}}
 
 ## Review reports
 
@@ -41,7 +41,7 @@ PR comments you handled earlier in this run (a resume starts empty):
 ## Read the tree
 
 - Root: `gh issue view {{ROOT}} --repo {{HOME_SLUG}} --json number,title,state,labels,subIssues`
-- Each sub-issue, and the root itself when it is the item: `gh issue view <n> --repo {{HOME_SLUG}} --json number,title,state,labels,body,blockedBy,comments`.
+- Each candidate: `gh issue view <n> --repo {{HOME_SLUG}} --json number,title,state,labels,body,blockedBy,comments`.
 
 ## PR comments
 
@@ -50,7 +50,7 @@ For each open PR listed above, read every kind of comment on it with one GraphQL
 ## Rules
 
 1. **Work items**: the root's direct sub-issues. No sub-issues: the root is the single work item. One level only: a sub-issue's own sub-issues are never items.
-2. **Candidates**: the open sub-issues listed above. A root without sub-issues is the single item while it is open. A review finding or a PR comment adds a `work` candidate.
+2. **Candidates**: the issues listed above. A review finding or a PR comment adds a `work` candidate.
 3. **Blocking**: only `blockedBy` blocks.
    - Blocker in the same repo: clears when closed.
    - Blocker in another repo: clears when that repo's PR of this run has a published preview with its work.

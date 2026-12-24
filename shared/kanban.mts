@@ -104,6 +104,7 @@ export type Kanban = {
   readonly move: (issue: number, event: Event, note: string) => Promise<boolean>;
   // The root's sub-issues in the Status.
   readonly inStatus: (status: Status) => readonly number[];
+  readonly tree: () => Tree;
 };
 
 export type KanbanRun = {
@@ -205,7 +206,7 @@ export const openKanban = (workspace: Workspace, ref: KanbanRef, root: number): 
           return true;
       }
     };
-    return { move, inStatus };
+    return { move, inStatus, tree };
   };
 
   const rootTarget = (event: Event): Status => {
