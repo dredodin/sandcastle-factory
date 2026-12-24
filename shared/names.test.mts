@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deepVerifyCommand, imageName, isCloneRoot, logFileName, slugFromRemote } from "./names.mjs";
+import { deepVerifyCommand, enrichPrCommand, imageName, isCloneRoot, logFileName, slugFromRemote } from "./names.mjs";
 
 test("deepVerifyCommand: script in the repo's folder", () => {
   assert.equal(deepVerifyCommand("app", "origin/main"), "bash .sandcastle/repos/app/deep-verify.sh origin/main");
+});
+
+test("enrichPrCommand: script in the repo's folder, base branch as $1", () => {
+  assert.equal(enrichPrCommand("app", "origin/main"), "bash .sandcastle/repos/app/enrich-pr.sh origin/main");
 });
 
 test("slugFromRemote: https, ssh, with and without .git", () => {

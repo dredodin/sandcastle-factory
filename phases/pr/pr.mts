@@ -8,7 +8,7 @@ import { cappedCommits } from "../../shared/commit-list.mjs";
 import { ExtractError, extract } from "../../shared/extract.mjs";
 import { hasIssue, type Item } from "../../shared/item.mjs";
 import { log, timedPhase } from "../../shared/logger.mjs";
-import { verifyCommand } from "../../shared/names.mjs";
+import { enrichPrCommand, verifyCommand } from "../../shared/names.mjs";
 import { inParallel } from "../../shared/parallel.mjs";
 import { mergedIssues } from "../../shared/repo.mjs";
 import { promptPath } from "../../shared/paths.mjs";
@@ -48,6 +48,7 @@ const openPr = async (run: Run, repo: Repo): Promise<Pr> => {
       HOME_SLUG: home.slug,
       REPO_NAME: repo.name,
       VERIFY: verifyCommand(repo.name),
+      ENRICH_PR: enrichPrCommand(repo.name, repo.base),
       REPO_SLUG: repo.slug,
       DEFAULT_BRANCH: repo.defaultBranch,
       COMMITS: cappedCommits(sh(repo.path, "git", "log", "--format=%h %s", `${repo.base}..${run.branch}`).split("\n").filter(Boolean), COMMITS_CAP),
