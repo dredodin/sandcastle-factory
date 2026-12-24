@@ -110,12 +110,8 @@ export const checkNotCheckedOut = (repo: Repo, branch: string): void => {
 };
 
 // Lines for the plan prompt: the open PRs of the branch, in the repos that have one.
-export const openPrsText = (workspace: Workspace, branch: string): string => {
-  const lines = workspace.repos.flatMap((repo) =>
-    listOpenPrs(repo).prs.filter((pr) => pr.headRefName === branch).map((pr) => `- \`${repo.name}\`: ${pr.url}`),
-  );
-  return lines.length > 0 ? lines.join("\n") : "(none: the take has no open PR yet)";
-};
+export const openPrLines = (workspace: Workspace, branch: string): readonly string[] =>
+  workspace.repos.flatMap((repo) => listOpenPrs(repo).prs.filter((pr) => pr.headRefName === branch).map((pr) => `- \`${repo.name}\`: ${pr.url}`));
 
 // Path of the worktree that has the branch checked out, if any.
 export const worktreeOf = (repo: Repo, branch: string): string | undefined =>

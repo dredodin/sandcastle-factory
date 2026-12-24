@@ -23,6 +23,8 @@ export type Run = {
   readonly logs: RunLogs;
   // What the run remembers in memory: review reports, rejected findings, merged items.
   readonly record: RunRecord;
+  // Whether the root's merge commit was on the take branch of a repo when the run started; false for a take.
+  readonly rootMerged: boolean;
 };
 
 // A run at one planning cycle.

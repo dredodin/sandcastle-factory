@@ -12,7 +12,7 @@ For each branch:
 
 Rules for this run:
 
-- Commit subjects start with `SANDCASTLE:` and the body carries an `Issue: #<N>` line; the commands above already do.
+- Commit subjects start with `SANDCASTLE:`; the commands above already do. A merge commit keeps its command's messages, an `Issue: #<N>` line only where the command has one.
 - `{{VERIFY}}` before every commit; never commit red. Never an empty commit, never `--no-verify`, never weaken a check to make it pass.
 - Leave nothing uncommitted.
 - Nobody is there to answer: never ask a question, decide and go on.

@@ -56,7 +56,7 @@ export const merge = async (cycle: Cycle, items: readonly Item[]): Promise<reado
       "merge",
       items
         .filter((item) => item.repo === repo.name)
-        .map((item) => ({ of: item, branch: item.branch, command: mergeCommand(item.branch, messagesFor(item, cycle.root)), brings: `${itemId(item)}: ${item.title}` })),
+        .map((item) => ({ of: item, branch: item.branch, command: mergeCommand(item.branch, messagesFor(item)), brings: `${itemId(item)}: ${item.title}` })),
     ),
   );
   return unmerged.flat();
