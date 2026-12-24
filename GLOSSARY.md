@@ -122,6 +122,10 @@ _Avoid_: setup script, git hook
 The repo's own slow check, optional, run once over a whole branch at each review pass. What it reports feeds the Review report.
 _Avoid_: slow verify, nightly check
 
+**Enrich PR script**:
+A repo's own optional script the PR agent runs once per PR phase, on the final code. What it prints goes on the PR as evidence and comments.
+_Avoid_: PR hook, report script
+
 ## Kanban
 
 **Kanban**:
