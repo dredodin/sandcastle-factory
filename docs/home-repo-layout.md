@@ -16,9 +16,15 @@ What the factory reads from the [home repo](../GLOSSARY.md). `/onboarding-factor
     ├── mounts             # optional; host folders the sandbox sees, `<host path> -> <sandbox path>` per line, ` (rw)` at the end to allow writing
     ├── hooks/pre-run.sh   # optional; the pre-run hook
     ├── deep-verify.sh     # optional; slow check, run once per review pass, base branch as $1
+    ├── enrich-pr.sh       # optional; the enrich PR script, below
     ├── CODING_STANDARDS.md  # optional; your standards, copied into every worktree; reviewers read them on top of the repo's own; yours win on conflict
     └── source             # app repos only; link to the app repo's clone (junction on Windows)
 ```
+
+`enrich-pr.sh`: the [enrich PR script](../GLOSSARY.md). It gets the base branch as `$1` and runs in the integration sandbox: files earlier phases left there, outside the worktree, are still there. It must leave the worktree as it found it; changes or commits it leaves are undone and count as a failure. A failure (also a non-zero exit) does not stop the PR: the body shows it with the end of the output. It prints Markdown; both sections are optional:
+
+- `## Evidence`: added verbatim to the PR body's Evidence section, replaced at each PR phase. Local images in it are uploaded.
+- `## Comments`: a list; each item becomes one PR comment, on the line or file it starts with (`<file>:<line>` or `<file>`) when the diff has it, else top-level. A later run updates the comment about the same thing.
 
 `.gitignore`:
 

@@ -118,6 +118,11 @@ test("withRunBlock: an old block amid the body is cut out, the new one goes last
   assert.equal(withRunBlock("Body\n\n<!-- sandcastle-run -->\nA\n<!-- /sandcastle-run -->\n\nTail", "B"), "Body\nTail\n\nB\n");
 });
 
+test("withRunBlock: the agent's evidence and its image links stay as they are", () => {
+  const body = "## Evidence\n\n| file | % |\n| - | - |\n| a.ts | 90 |\n\n![plot](https://github.com/user-attachments/assets/1)";
+  assert.equal(withRunBlock(body, "B"), `${body}\n\nB\n`);
+});
+
 const work = (repo: string, text: string, source: Item["source"] = "review"): Item => ({ issue: "", work: text, source, repo, title: text.replace(/\n[\s\S]*$/, ""), branch: `b-${text}` });
 const none: ReviewRecord = { rejected: [], merged: [], ended: [] };
 

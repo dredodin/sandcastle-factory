@@ -28,6 +28,9 @@ export const verifyCommand = (repo: string): string => `bash ${repoDir(repo)}/ve
 // The command the review agent runs once per review pass, when the repo has a deep verify script.
 export const deepVerifyCommand = (repo: string, base: string): string => `bash ${repoDir(repo)}/deep-verify.sh ${base}`;
 
+// The command the PR agent runs once per PR phase, before it writes the body, when the repo has an enrich PR script.
+export const enrichPrCommand = (repo: string, base: string): string => `bash ${repoDir(repo)}/enrich-pr.sh ${base}`;
+
 
 // A log file name. `number`: run-wide, so the folder sorts in start order.
 export const logFileName = (number: number, base: string, repo: string): string => `${String(number).padStart(3, "0")}-${base}-${repo}.log`;
