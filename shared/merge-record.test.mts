@@ -4,7 +4,7 @@ import type { Item } from "./item.mjs";
 import { issuesIn, mergeCommand, mergeCommitOf, mergeSubject, messagesFor } from "./merge-record.mjs";
 
 const item = (issue: string): Item => ({ issue, work: "", source: "issue", repo: "app", title: "t", branch: "b" });
-const commit = (i: Item): string => messagesFor(i, 1, "int").join("\n\n");
+const commit = (i: Item): string => messagesFor(i, "int").join("\n\n");
 
 test("issuesIn: reads back what messagesFor writes, deduplicated, first-merged order", () => {
   const messages = [commit(item("7")), commit(item("3")), commit(item("7")), mergeSubject("main", "int")];
@@ -24,13 +24,14 @@ test("issuesIn: merging the default branch reads as no issue", () => {
 });
 
 test("messagesFor: git's standard subject, then the Issue line", () => {
-  assert.deepEqual(messagesFor(item("7"), 1, "int"), ["Merge branch 'b' into int", "Issue: #7"]);
+  assert.deepEqual(messagesFor(item("7"), "int"), ["Merge branch 'b' into int", "Issue: #7"]);
 });
 
-test("messagesFor: an item without an issue records the root, and issuesIn reads it back", () => {
+test("messagesFor: an item without an issue records none; an issue item's merge reads back as its issue", () => {
   const work: Item = { issue: "", work: "fix", source: "review", repo: "app", title: "t", branch: "x-work-1" };
-  assert.deepEqual(messagesFor(work, 9, "int"), ["Merge branch 'x-work-1' into int", "Issue: #9"]);
-  assert.deepEqual(issuesIn([messagesFor(work, 9, "int").join("\n\n")]), [9]);
+  assert.deepEqual(messagesFor(work, "int"), ["Merge branch 'x-work-1' into int"]);
+  assert.deepEqual(issuesIn([messagesFor(work, "int").join("\n\n")]), []);
+  assert.deepEqual(issuesIn([commit(item("9")), messagesFor(work, "int").join("\n\n")]), [9]);
 });
 
 test("mergeCommand: one -m per message, in order", () => {
