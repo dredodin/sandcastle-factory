@@ -60,7 +60,7 @@ _Avoid_: retry, rerun
 A take whose pull requests are still open. A root issue has at most one.
 
 **Cycle**:
-One plan → implement → merge pass inside a run. A run repeats cycles until the plan comes back empty.
+One plan → implement → merge pass inside a run. Each cycle first asks whether work is left: a candidate, unread review findings or an open PR; none, no plan runs. A run repeats cycles until a cycle has no items.
 _Avoid_: round, iteration
 
 **Wave**:
@@ -80,7 +80,7 @@ A review observation that is never work: a smell judgement call on a line the br
 _Avoid_: nit, suggestion
 
 **Item**:
-One unit of work a plan hands to one implement agent: an unblocked sub-issue in Ready for agent, the root issue when it has none, or work the plan wrote as text from a Review report or PR comments (no issue, no Kanban card). Always in exactly one repo.
+One unit of work a plan hands to one implement agent: an unblocked candidate (a sub-issue in Ready for agent, or the root issue when it has none and was not worked yet), or work the plan wrote as text from a Review report or PR comments (no issue, no Kanban card). Always in exactly one repo.
 _Avoid_: task, job, work unit, ticket (when you mean any sub-issue)
 
 **Claim**:
