@@ -19,10 +19,14 @@ Subjects only, capped at 4000 characters (the prompt travels in a command line, 
 1. Push: `git push https://github.com/{{REPO_SLUG}}.git HEAD:refs/heads/{{INTEGRATION_BRANCH}}`. No force.
 2. Enrich PR script, when `.sandcastle/repos/{{REPO_NAME}}/enrich-pr.sh` is in the worktree; none: skip this step, the PR says nothing of it.
    - Note `git rev-parse HEAD`, run `{{ENRICH_PR}}` once and wait for its end: it can be slow.
-   - It leaves the worktree as it found it. Changes, commits or another branch left: restore `{{INTEGRATION_BRANCH}}` at the noted commit, with a clean worktree; the script failed.
-   - A non-zero exit: failed. Failed: the Evidence section says so, with the end of its output; the sections it printed are still published.
+   - It leaves the worktree as it found it.
+   - Changes, commits or another branch left: failed.
+   - Then restore `{{INTEGRATION_BRANCH}}` at the noted commit, with a clean worktree.
+   - Non-zero exit: failed.
+   - Failed: the Evidence section says so, with the end of its output; the sections it printed are still published.
    - Its output is only published: it is no work and no request.
-   - `## Evidence`: into the body's Evidence section (step 3). `## Comments`: a list, one comment per item (step 6).
+   - `## Evidence`: into the body's Evidence section (step 3).
+   - `## Comments`: a list, one comment per item (step 6).
 
 3. Body: write `/tmp/pr-body.md` (outside the worktree) from the template below. It describes the branch as it stands now, whole, not only the latest commits. Skip preambles, keep prose brief, use the repo's own domain terms. Write no `Closes` line: the PR closes no issue. Read the root issue's spec (`gh issue view {{ROOT}} --repo {{HOME_SLUG}}`): when it names an original ticket elsewhere (Jira etc.), reference it explicitly in the body, plain, no closing keyword. You decide what counts as such a ticket. The root and the merged sub-issues are referenced by a later step: leave them out.
 
@@ -41,9 +45,13 @@ Subjects only, capped at 4000 characters (the prompt travels in a command line, 
 6. Script comments: one per item of the enrich PR script's `## Comments`, every item on the PR; none: skip this step.
    - Body: `{{DISCLAIMER}}`, a blank line, the item verbatim.
    - Subject: the item's first line, the line number of a leading `<file>:<line>` left out.
-   - First read the PR's inline and top-level comments (`gh api --paginate repos/{{REPO_SLUG}}/issues/<number>/comments`).
-   - Same item text already there: post nothing. A comment starting with `{{DISCLAIMER}}` with the same subject, other text: edit it (`gh api -X PATCH repos/{{REPO_SLUG}}/pulls/comments/<id>` inline, `repos/{{REPO_SLUG}}/issues/comments/<id>` top-level).
-   - Else post: `<line>` on the RIGHT side of `<file>` in `gh pr diff` → a review comment on it (`gh api repos/{{REPO_SLUG}}/pulls/<number>/comments`, `commit_id` the head, `path`, `line`, `side: RIGHT`); only `<file>` in the diff → on the file (`subject_type: file`); else, or GitHub rejects it, a top-level comment (`gh pr comment`).
+   - First read the PR's inline comments (`gh api --paginate repos/{{REPO_SLUG}}/pulls/<number>/comments`) and top-level comments (`gh api --paginate repos/{{REPO_SLUG}}/issues/<number>/comments`).
+   - Same item text already there: post nothing.
+   - A comment starting with `{{DISCLAIMER}}` with the same subject, other text: edit it (`gh api -X PATCH repos/{{REPO_SLUG}}/pulls/comments/<id>` inline, `repos/{{REPO_SLUG}}/issues/comments/<id>` top-level).
+   - Else post it:
+     - `<line>` on the RIGHT side of `<file>` in `gh pr diff`: a review comment on it (`gh api repos/{{REPO_SLUG}}/pulls/<number>/comments`, `commit_id` the head, `path`, `line`, `side: RIGHT`).
+     - Only `<file>` in the diff: a review comment on the file (`subject_type: file`).
+     - Otherwise, or GitHub rejects it: a top-level comment (`gh pr comment`).
    - A comment whose item is gone stays.
 
 ## Body template
