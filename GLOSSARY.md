@@ -114,6 +114,10 @@ _Avoid_: dev image
 The repo's own check every agent runs before each commit. A red verify script means no commit.
 _Avoid_: CI, pre-commit hook
 
+**Pre-run hook**:
+A repo's own optional script the factory runs on the host before the repo's sandboxes.
+_Avoid_: setup script, git hook
+
 **Deep verify script**:
 The repo's own slow check, optional, run once over a whole branch at each review pass. What it reports feeds the Review report.
 _Avoid_: slow verify, nightly check
