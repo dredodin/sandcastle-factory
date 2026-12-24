@@ -12,7 +12,7 @@ import { parseMounts } from "./mounts.mjs";
 import { imageName, repoDir } from "./names.mjs";
 import { SANDBOX_CODEX_LOGIN, hostCodexLogin } from "./paths.mjs";
 import { branchExists, worktreeOf } from "./repo.mjs";
-import { sh, shIn } from "./shell.mjs";
+import { sh, shAsync, shIn } from "./shell.mjs";
 import type { Repo, Workspace } from "./workspace.mjs";
 
 const TEARDOWN_ATTEMPTS = 3;
@@ -22,6 +22,7 @@ const SPARSE_LIST = "sparse-checkout";
 const MOUNTS_FILE = "mounts";
 const COPIED_FILES = ["setup.sh", "verify.sh", "deep-verify.sh", "CODING_STANDARDS.md"] as const;
 const SETUP_OUTPUT_TAIL = 2000;
+const PRE_RUN_HOOK = "hooks/pre-run.sh";
 
 const teardownRetry = retry(handleAll, { maxAttempts: TEARDOWN_ATTEMPTS - 1, backoff: new ConstantBackoff(TEARDOWN_BACKOFF_MS) });
 
@@ -104,6 +105,23 @@ const makeLightWorktree = (workspace: Workspace, { repo, branch, baseBranch }: S
   sh(path, "git", "reset", "--hard", "HEAD");
 };
 
+// What a failed script printed last.
+const outputTail = (stdout: string, stderr: string): string => `${stdout}\n${stderr}`.trim().slice(-SETUP_OUTPUT_TAIL);
+
+// The repo's pre-run hook, if any: run with bash on the host in the repo's clone, the integration branch's start ref as $1.
+// Always the home repo's host checkout copy: a take branch's edit must not run on the host.
+const runPreRunHook = async (workspace: Workspace, repo: Repo, baseBranch: string): Promise<void> => {
+  const hook = homeFile(workspace, repo, PRE_RUN_HOOK);
+  if (!existsSync(hook)) return;
+  await timedPhase(`open ${repo.name} integration: ${PRE_RUN_HOOK}`, `pre-run.sh ${repo.name}`, () =>
+    shAsync(repo.path, "bash", hook, baseBranch),
+  ).catch((error: unknown) => {
+    // `shAsync`'s error carries the exit code and both outputs.
+    const { code, stdout = "", stderr = "" } = error as { readonly code?: number | string; readonly stdout?: string; readonly stderr?: string };
+    throw new Error(`${hook} exited ${code ?? message(error)}: ${outputTail(stdout, stderr)}`);
+  });
+};
+
 type Opened = {
   readonly sandbox: Sandbox;
   readonly worktreePath: string;
@@ -143,7 +161,7 @@ const open = async (context: SandboxContext, spec: SandboxSpec): Promise<Opened>
     });
     if (result.exitCode === 0) return;
     await closeSandbox(sandbox, branch);
-    throw kept(`${command} exited ${result.exitCode}: ${`${result.stdout}\n${result.stderr}`.trim().slice(-SETUP_OUTPUT_TAIL)}`);
+    throw kept(`${command} exited ${result.exitCode}: ${outputTail(result.stdout, result.stderr)}`);
   };
   // Sandcastle trusts the mount only inside `run()`, not `exec()`. Not on `none`: it would write the host's git config.
   if (context.env.sandbox !== "none") await prepare("git trust", 'git config --global --add safe.directory "$PWD"', null);
@@ -177,7 +195,7 @@ export const withSandbox = async <T,>(context: SandboxContext, spec: SandboxSpec
   return result;
 };
 
-// The integration worktree of each repo of a run, opened the first time the repo is needed.
+// The integration worktree of each repo of a run, opened the first time the repo is needed, after the repo's pre-run hook.
 export type Integrations = {
   readonly get: (repo: Repo) => Promise<Sandbox>;
   // Repos opened so far, in opening order.
@@ -193,7 +211,11 @@ export const withIntegrations = async <T,>(
   const all = new Map<string, { readonly repo: Repo; readonly opening: Promise<Opened> }>();
   const integrations: Integrations = {
     get: async (repo) => {
-      const existing = all.get(repo.name) ?? { repo, opening: open(context, { ...specFor(repo), name: "integration" }) };
+      const opening = (): Promise<Opened> => {
+        const spec = { ...specFor(repo), name: "integration" };
+        return runPreRunHook(context.workspace, repo, spec.baseBranch).then(() => open(context, spec));
+      };
+      const existing = all.get(repo.name) ?? { repo, opening: opening() };
       all.set(repo.name, existing);
       return (await existing.opening).sandbox;
     },
