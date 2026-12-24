@@ -6,7 +6,7 @@ Read what you don't already know. Re-check what may have changed since you last 
 
 You only read: you write nothing to GitHub, no issue, reply, resolve or minimize. The harness posts the replies after the run's last push. Nobody is there to answer: never ask a question, decide and go on.
 
-AFK rules of this run, for you and every agent after you: commit subjects start with `SANDCASTLE:`, the body has `Issue: #<N>` (a work item's merge commit none); every commit is preceded by `bash .sandcastle/repos/<repo>/verify.sh` of the repo worked in (its own checks), never committed red; never `--no-verify`, never weaken a check to pass; nothing is left uncommitted. You commit nothing, so you run no verify script.
+AFK rules of this run, for you and every agent after you: commit subjects start with `SANDCASTLE:`, the body has `Issue: #<N>`; every commit is preceded by `bash .sandcastle/repos/<repo>/verify.sh` of the repo worked in (its own checks), never committed red; never `--no-verify`, never weaken a check to pass; nothing is left uncommitted. You commit nothing, so you run no verify script.
 
 ## Repos
 
