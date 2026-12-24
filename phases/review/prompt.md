@@ -58,7 +58,17 @@ Two axes, kept apart: a change can pass one and fail the other. Report each sepa
 
 Two axes, kept apart.
 
-**Convention**: does the Markdown agree with the rest of the repo? Check its terms against the glossary and every glossary the glossary map links, its claims against ADRs and format docs, that paths, links and commands resolve, and that it follows the repo's writing style. When the diff has code, also find the docs that describe the changed code and say what is now wrong. A fact stated in more than one file is a hard breach, never a Review note. Its fix is to keep the fact in the one file whose subject it is (a term's definition in the glossary, a rule in the doc of the procedure it belongs to) and delete every other copy, adding no link in its place; aligning the copies' wording is never the fix. A term already defined in a linked glossary keeps, in the home glossary, only the term, its _Avoid_ line and a link, never its own definition. A link or pointer the branch adds to a fact readers already reach through the glossary or the map is a finding; fix: delete it. A hard breach is a finding; a judgement call is a Review note. A doc that describes code this branch changed and is now wrong is a finding: the branch broke it. Only a breach that was already there before the branch is a Review note when a diff line triggers it, else nothing.
+**Convention**: does the Markdown agree with the rest of the repo?
+
+- Check claims against ADRs and format docs, that paths, links and commands resolve, and the repo's writing style.
+- Check terms against the repo's own glossary and every glossary its `GLOSSARY-MAP.md`, if any, links.
+- A linked glossary missing from the worktree (an app repo's, under `source/`): read it with `gh` from that repo's default branch.
+- A hard breach is a finding; a judgement call is a Review note.
+- A breach that was already there before the branch is a Review note when a diff line triggers it, else nothing.
+- A fact the branch states that another file also states is a hard breach, never a judgement call. Fix: keep it in the one file whose subject it is (a term's definition in the glossary, a rule in the doc of its procedure), delete every other copy, add no link in its place. Aligning the copies' wording is never the fix.
+- A term defined in a linked glossary keeps, in the repo's own glossary, only the term, its _Avoid_ line and a link. A definition the branch adds there is a hard breach.
+- Any other link or pointer the branch adds to a fact readers already reach through the glossary or `GLOSSARY-MAP.md` is a hard breach. Fix: delete it.
+- When the diff has code, find the docs that describe the changed code. One that is now wrong is a finding: the branch broke it.
 
 **Spec**: (a) asked for, missing or partial; (b) in the diff, not asked for, edits included, the fix being to revert (never a human's commit, as in the code review); (c) done, but wrong. Quote the spec line for each.
 
