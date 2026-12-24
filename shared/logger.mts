@@ -71,7 +71,7 @@ const readStats = (path: string): Stats => {
   }
 };
 
-// `timed` for a phase or setup.sh: the line also carries the median of `key` (`<phase kind or setup.sh> <repo>`) on this machine, and `slow` past twice it.
+// `timed` for a phase, setup.sh or pre-run.sh: the line also carries the median of `key` (`<phase kind, setup.sh or pre-run.sh> <repo>`) on this machine, and `slow` past twice it.
 // A success adds its duration to the stats; a failure does not.
 export const timedPhase = async <T,>(label: string, key: string, work: () => Promise<T>): Promise<T> => {
   const started = performance.now();

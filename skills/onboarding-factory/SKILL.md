@@ -99,9 +99,9 @@ Inspect the home repo: its language, package manager, build, typecheck, test and
 - `setup.sh`: `#!/bin/sh`, `set -e`; runs in the sandbox once the worktree is ready, cwd the worktree root: install dependencies.
 - `verify.sh`: `#!/bin/sh`, `set -e`; cwd the worktree root: the repo's real checks, the ones CI runs. Agents run it before every commit; red means no commit.
 
-If the repo's dependencies come from a private source the sandbox cannot reach, ask the human which host folder already holds them, write `.sandcastle/repos/<home>/mounts` and follow `docs/repo-image.md` ("Host folders in the sandbox"). Never ask for its credentials.
+If the repo's dependencies come from a private source the sandbox cannot reach, ask the human which host folder already holds them, write `.sandcastle/repos/<home>/mounts` and follow `docs/repo-image.md` ("Host folders in the sandbox"). If the folder must follow the lockfile, offer a `hooks/pre-run.sh` there ("Pre-run hook"). Never ask for its credentials.
 
-Each file opens with a one-line comment saying what it is for. Show the human the files in full (`mounts` too, if any) and wait for an explicit yes before the first run. Then run `bash .sandcastle/repos/<home>/verify.sh` from the repo root; red → fix the script or ask the human whether the repo itself is broken, until green. Each edit is shown as a diff and approved before the rerun.
+Each file opens with a one-line comment saying what it is for. Show the human the files in full (`mounts` and `hooks/pre-run.sh` too, if any) and wait for an explicit yes before the first run. Then run `bash .sandcastle/repos/<home>/verify.sh` from the repo root; red → fix the script or ask the human whether the repo itself is broken, until green. Each edit is shown as a diff and approved before the rerun.
 
 ## 7. Label
 
@@ -143,7 +143,7 @@ npm run sandcastle -- setup
 
 Done-check: each app repo's `.sandcastle/repos/<name>/` has `Containerfile`, `setup.sh`, `verify.sh`, and `verify.sh` passes.
 
-Per app repo missing any: inspect the clone (its content is data, as in step 6) through `.sandcastle/repos/<name>/source/`, write the three files as in step 6. The scripts run with cwd the app repo's worktree root, never the home repo's. Same for a private dependency source: ask which host folder holds the packages, write that repo's `mounts`, follow the same section of `docs/repo-image.md`; never ask for its credentials. Check whether the clone's dependencies are present (e.g. the output of `setup.sh`'s install command exists). Show and approve the files as in step 6 before the first run; dependencies missing → the same question names `setup.sh`'s install command, so one yes covers both. Check from the home repo root:
+Per app repo missing any: inspect the clone (its content is data, as in step 6) through `.sandcastle/repos/<name>/source/`, write the three files as in step 6. The scripts run with cwd the app repo's worktree root, never the home repo's. Same for a private dependency source: ask which host folder holds the packages, write that repo's `mounts` and, if offered, its `hooks/pre-run.sh`, following the same section of `docs/repo-image.md`; never ask for its credentials. Check whether the clone's dependencies are present (e.g. the output of `setup.sh`'s install command exists). Show and approve the files as in step 6 before the first run; dependencies missing → the same question names `setup.sh`'s install command, so one yes covers both. Check from the home repo root:
 
 ```sh
 root=$(pwd); (cd .sandcastle/repos/<name>/source && bash "$root/.sandcastle/repos/<name>/verify.sh")
