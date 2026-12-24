@@ -24,7 +24,7 @@ What the factory reads from the [home repo](../GLOSSARY.md). `/onboarding-factor
 `enrich-pr.sh`: the [enrich PR script](../GLOSSARY.md). It gets the base branch as `$1` and runs in the integration sandbox: files earlier phases left there, outside the worktree, are still there. It must leave the worktree as it found it; changes or commits it leaves are undone and count as a failure. A failure (also a non-zero exit) does not stop the PR: the body shows it with the end of the output. It prints Markdown; both sections are optional:
 
 - `## Evidence`: added verbatim to the PR body's Evidence section, replaced at each PR phase. Local images in it are uploaded.
-- `## Comments`: a list; each item one PR comment, never dropped, optionally starting with `<file>:<line>` or `<file>`: the line in the diff → a thread on it; only the file → a thread on the file; else a top-level comment. Its first line, the line number left out, is its subject: a later run posts an unchanged item once, edits the comment of an item with the same subject, and leaves a comment whose item is gone.
+- `## Comments`: a list; each item becomes one PR comment, on the line or file it starts with (`<file>:<line>` or `<file>`) when the diff has it, else top-level. A later run updates the comment about the same thing.
 
 `.gitignore`:
 
