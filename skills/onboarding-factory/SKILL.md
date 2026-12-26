@@ -12,7 +12,7 @@ Terms (home repo, app repo, Workspace, repo image, verify script, setup wizard):
 
 ## 1. Engineering skills
 
-Done-check: each skill below is installed in this repo's skill layout, the agents and folders those of them already installed use. None installed: not done.
+Done-check: each skill below is installed in this repo's skill layout: the agents and folders the skills below already use.
 
 - Some of them installed: the layout is the human's choice, keep it. Install each missing one the same way, to the same folders.
 - None installed: ask the human which agents the skills are for and where to put them. That answer is the layout.
