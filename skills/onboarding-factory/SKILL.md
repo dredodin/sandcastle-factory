@@ -12,19 +12,22 @@ Terms (home repo, app repo, Workspace, repo image, verify script, setup wizard):
 
 ## 1. Engineering skills
 
-Done-check: each skill below has a folder in `.agents/skills/` and an entry in `.claude/skills/`. Either missing: (re)install that skill.
+Done-check: each skill below is installed in this repo's skill layout: the agents and folders the skills below already use.
 
-Each missing one, from `mattpocock/skills`:
+- Some of them installed: the layout is the human's choice, keep it. Install each missing one the same way, to the same folders.
+- None installed: ask the human which agents the skills are for and where to put them. That answer is the layout.
+
+Each missing one, from `mattpocock/skills`, `<agents>` the layout's agents:
 
 ```sh
-npx skills add mattpocock/skills -a claude-code codex -s <name> -y
+npx skills add mattpocock/skills -a <agents> -s <name> -y
 ```
 
 code-review, codebase-design, diagnosing-bugs, domain-modeling, grill-with-docs, grilling, handoff, implement, improve-codebase-architecture, pr, research, retro, setup-matt-pocock-skills, tdd, to-spec, to-tickets, triage, wait-what, wayfinder, writing-for-agents.
 
-`show-me`: `npx skills add humanlayer/skills -a claude-code codex -s show-me -y`.
+`show-me`: `npx skills add humanlayer/skills -a <agents> -s show-me -y`.
 
-The original lands in `.agents/skills/` (Codex, Copilot); `.claude/skills/<name>` is a link to it, made by the skills CLI.
+After each install: the skill is where the layout puts it, and no folder outside the layout appeared. Else fix it to match.
 
 ## 1b. Agent instructions file
 
@@ -49,7 +52,7 @@ Confirmed: make `.sandcastle/repos/<name>/` and link `source` to the clone. Wind
 
 Done-check: `docs/agents/issue-tracker.md` and `docs/agents/domain.md` exist, and every app repo of step 2 has its link in `GLOSSARY-MAP.md`'s `## Repos`.
 
-Read `.claude/skills/setup-matt-pocock-skills/SKILL.md` and walk it here, in this conversation: it is user-invoked, so it cannot be fired. Its questions go to the human as it says. One override, Section C's layout, decided by the Workspace rather than monorepo signals:
+Read the `SKILL.md` of `setup-matt-pocock-skills`, where step 1 installed it, and walk it here, in this conversation: it is user-invoked, so it cannot be fired. Its questions go to the human as it says. One override, Section C's layout, decided by the Workspace rather than monorepo signals:
 
 - Home repo alone: single-context, one `GLOSSARY.md`, no map.
 - App repos: multi-context. `GLOSSARY-MAP.md` gets a `## Repos` section, one link per app repo:
