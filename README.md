@@ -7,7 +7,7 @@ Hand it a GitHub issue, walk away, come back to a pull request. AI agents plan t
 - **Tools**: Node 22+, git, [`gh`](https://cli.github.com) (the factory uses `GH_TOKEN`, no `gh` login needed). Windows: git bash.
 - **Sandboxes**: docker or podman. Without them, see `SANDBOX=none` below.
 - **GitHub only**: GitLab, Bitbucket and others are not supported. The home repo needs issues enabled and a Kanban (below).
-- **Kanban**: a GitHub Project whose Status has exactly `Backlog`, `Ready for agent`, `Agent working`, `In review`, `Done`, and the built-in workflows Item closed → Done and Item reopened → Ready for agent on. The factory refuses to start when the Status options differ; a switched-off workflow fails the run at the first move that needs it.
+- **Kanban**: a GitHub Project whose Status has exactly `Backlog`, `Ready for agent`, `Agent working`, `In review`, `Done`, the built-in workflows Item closed → Done and Item reopened → Ready for agent on, and Pull request linked to issue off: it moves the root out of In review. The factory refuses to start when the Status options differ; a switched-off workflow fails the run at the first move that needs it.
 - **One machine**: a second `take`/`resume` on a root with a live run on this machine is refused ([ADR-0009](docs/adr/0009-a-run-claims-its-root-through-a-named-pipe.md)); runs on two machines are not detected.
 - **Token** `GH_TOKEN`, one for every Workspace repo and the Kanban. Its kind follows the Kanban's owner:
   - Kanban of a personal account: a classic token. Fine-grained tokens cannot reach a user-owned Project.
@@ -126,7 +126,7 @@ npm run sandcastle -- setup            # change settings, build missing images
 npm run sandcastle -- clean            # remove worktrees and local branches of takes whose root issue is closed (a branch checked out in the main working tree is kept)
 ```
 
-A PR closes no issue: close the root yourself after the last PR merges. A sub-issue the factory cannot finish, or whose merge conflicts, goes to Backlog with a comment; the PR's Run block lists them. Every PR's Run block also references the root and its merged sub-issues, closing nothing.
+The last PR in the merge order closes the root, when every sub-issue is Done (no sub-issues: when every planned repo got a PR). Merged before the others, it closes the root early. A sub-issue the factory cannot finish, or whose merge conflicts, goes to Backlog with a comment; the PR's Run block lists them. Every PR's Run block also references the root and its merged sub-issues.
 
 A shell variable overrides its setting for one run: `PLAN_MODEL=sonnet npm run sandcastle -- take 42`.
 
