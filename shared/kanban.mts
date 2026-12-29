@@ -78,7 +78,6 @@ export const preflight = (options: readonly string[]): readonly string[] => [
 // The root and its sub-issues, each with its Status on the Kanban (null: no card there, no Status set, or one the machine does not know).
 export type Tree = { readonly subIssues: readonly number[]; readonly statuses: ReadonlyMap<number, Status | null> };
 
-// The tree's sub-issues in the Status.
 export const inStatusOf = (tree: Tree, wanted: Status): readonly number[] => tree.subIssues.filter((issue) => tree.statuses.get(issue) === wanted);
 
 const nodeSchema = z.object({
