@@ -1,12 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Item } from "./item.mjs";
+import type { Tree } from "./kanban.mjs";
 import type { ReviewRecord } from "./record.mjs";
+import type { Status } from "./status.mjs";
 import { blockersFromJson, mergeOrder, modelsLine, prRef, reposWithoutPr, reviewSection, runBlock, withRunBlock, type Pr } from "./pr-body.mjs";
 
 const hub: Pr = { repo: "hub", url: "https://github.com/acme/hub/pull/9", issues: [3] };
 const app: Pr = { repo: "app", url: "https://github.com/acme/app/pull/12", issues: [4, 5] };
 const lib: Pr = { repo: "lib", url: "https://github.com/acme/lib/pull/2", issues: [6] };
+
+const treeOf = (statuses: Readonly<Record<number, Status | null>>): Tree => ({
+  subIssues: Object.keys(statuses).map(Number),
+  statuses: new Map(Object.entries(statuses).map(([issue, status]) => [Number(issue), status])),
+});
+// A sub-issue still in work: no PR closes the root.
+const pending = treeOf({ 3: "Agent working" });
+const allDone = treeOf({ 3: "Done", 4: "Done", 5: "Done" });
+const CLOSES = "Closes https://github.com/acme/hub/issues/7";
 
 test("blockersFromJson: numbers of gh's blockedBy nodes", () => {
   assert.deepEqual(blockersFromJson('{"blockedBy":{"nodes":[{"number":4},{"number":9}],"totalCount":2}}'), [4, 9]);
@@ -46,13 +57,13 @@ test("modelsLine: every phase's model, provider and effort, in phase order", () 
 
 test("runBlock: a single PR references the root and its merged sub-issues by full slug", () => {
   assert.equal(
-    runBlock("Models: m.", "acme/hub", 7, hub, [hub], [], {}, [], ""),
+    runBlock("Models: m.", "acme/hub", 7, hub, [hub], [], {}, pending, ""),
     "<!-- sandcastle-run -->\nModels: m.\n\n## Run\n\nReferences: acme/hub#7, acme/hub#3.\n<!-- /sandcastle-run -->",
   );
 });
 
 test("runBlock: each PR references only its own sub-issues; the PR list is in merge order, with the repo without a PR", () => {
-  const block = runBlock("Models: m.", "acme/hub", 7, app, [hub, app], [{ repo: "lib", open: [6, 8] }], { 3: [5] }, [], "");
+  const block = runBlock("Models: m.", "acme/hub", 7, app, [hub, app], [{ repo: "lib", open: [6, 8] }], { 3: [5] }, pending, "");
   assert.equal(
     block,
     [
@@ -72,24 +83,49 @@ test("runBlock: each PR references only its own sub-issues; the PR list is in me
       "<!-- /sandcastle-run -->",
     ].join("\n"),
   );
-  assert.doesNotMatch(runBlock("Models: m.", "acme/hub", 7, hub, [hub, app], [], {}, [], ""), /hub#4/);
+  assert.doesNotMatch(runBlock("Models: m.", "acme/hub", 7, hub, [hub, app], [], {}, pending, ""), /hub#4/);
 });
 
-test("runBlock: no closing keyword", () => {
-  assert.doesNotMatch(runBlock("Models: m.", "acme/hub", 7, app, [hub, app], [], {}, [4], ""), /\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\b/i);
+test("runBlock: work not delivered is no closing keyword", () => {
+  const keyword = /\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\b/i;
+  assert.doesNotMatch(runBlock("Models: m.", "acme/hub", 7, app, [hub, app], [], {}, treeOf({ 3: "Done", 4: "Backlog" }), ""), keyword);
+  assert.doesNotMatch(runBlock("Models: m.", "acme/hub", 7, hub, [hub], [], {}, treeOf({ 3: "Done", 4: "Ready for agent" }), ""), keyword);
+  assert.doesNotMatch(runBlock("Models: m.", "acme/hub", 7, hub, [hub], [], {}, treeOf({ 3: "Done", 4: null }), ""), keyword);
+});
+
+test("runBlock: one PR, everything delivered, closes the root by full URL", () => {
+  assert.equal(
+    runBlock("Models: m.", "acme/hub", 7, hub, [hub], [], {}, allDone, ""),
+    `<!-- sandcastle-run -->\nModels: m.\n\n## Run\n\nReferences: acme/hub#7, acme/hub#3.\n\n${CLOSES}\n<!-- /sandcastle-run -->`,
+  );
+});
+
+test("runBlock: several PRs, only the last in merge order closes the root", () => {
+  assert.match(runBlock("Models: m.", "acme/hub", 7, hub, [hub, app], [], { 3: [5] }, allDone, ""), new RegExp(`References: acme/hub#7, acme/hub#3\\.\n\n${CLOSES}\n\nOne change`));
+  assert.doesNotMatch(runBlock("Models: m.", "acme/hub", 7, app, [hub, app], [], { 3: [5] }, allDone, ""), /Closes/);
+  assert.doesNotMatch(runBlock("Models: m.", "acme/hub", 7, hub, [hub, app], [], {}, allDone, ""), /Closes/);
+});
+
+test("runBlock: all sub-issues Done, a planned repo without a PR still closes the root", () => {
+  assert.match(runBlock("Models: m.", "acme/hub", 7, hub, [hub], [{ repo: "lib", open: [6] }], {}, allDone, ""), new RegExp(CLOSES));
+});
+
+test("runBlock: a root without sub-issues closes only when every planned repo got a PR", () => {
+  assert.match(runBlock("Models: m.", "acme/hub", 7, hub, [hub], [], {}, treeOf({}), ""), new RegExp(CLOSES));
+  assert.doesNotMatch(runBlock("Models: m.", "acme/hub", 7, hub, [hub], [{ repo: "lib", open: [7] }], {}, treeOf({}), ""), /Closes/);
 });
 
 test("runBlock: one PR and a repo left without one still list the PR", () => {
-  assert.match(runBlock("Models: m.", "acme/hub", 7, hub, [hub], [{ repo: "lib", open: [6] }], {}, [], ""), /1\. acme\/hub#9 \(hub\)\n\nNo PR in `lib`/);
+  assert.match(runBlock("Models: m.", "acme/hub", 7, hub, [hub], [{ repo: "lib", open: [6] }], {}, pending, ""), /1\. acme\/hub#9 \(hub\)\n\nNo PR in `lib`/);
 });
 
 test("runBlock: several PRs with nothing left out still list the merge order", () => {
-  assert.match(runBlock("Models: m.", "acme/hub", 7, hub, [hub, app], [], {}, [], ""), /1\. acme\/hub#9 \(hub\)\n2\. acme\/app#12 \(app\)/);
+  assert.match(runBlock("Models: m.", "acme/hub", 7, hub, [hub, app], [], {}, pending, ""), /1\. acme\/hub#9 \(hub\)\n2\. acme\/app#12 \(app\)/);
 });
 
 test("runBlock: sub-issues left in Backlog are listed, even for a single PR", () => {
-  assert.match(runBlock("Models: m.", "acme/hub", 7, hub, [hub], [], {}, [4, 9], ""), /References: acme\/hub#7, acme\/hub#3\.\n\nLeft in Backlog, not delivered: #4, #9\.\n</);
-  assert.match(runBlock("Models: m.", "acme/hub", 7, hub, [hub, app], [], {}, [4], ""), /2\. acme\/app#12 \(app\)\n\nLeft in Backlog, not delivered: #4\.\n</);
+  assert.match(runBlock("Models: m.", "acme/hub", 7, hub, [hub], [], {}, treeOf({ 4: "Backlog", 9: "Backlog", 3: "Done" }), ""), /References: acme\/hub#7, acme\/hub#3\.\n\nLeft in Backlog, not delivered: #4, #9\.\n</);
+  assert.match(runBlock("Models: m.", "acme/hub", 7, hub, [hub, app], [], {}, treeOf({ 3: "Done", 4: "Backlog" }), ""), /2\. acme\/app#12 \(app\)\n\nLeft in Backlog, not delivered: #4\.\n</);
 });
 
 test("reposWithoutPr: repos with planned work and no PR, with their issues once each", () => {
@@ -108,19 +144,31 @@ test("reposWithoutPr: a repo without planned work is never listed", () => {
 });
 
 test("withRunBlock: appends once, then replaces its own earlier block", () => {
-  const first = withRunBlock("Body\n\nFixes nothing", "<!-- sandcastle-run -->\nA\n<!-- /sandcastle-run -->");
+  const first = withRunBlock("Body\n\nFixes nothing", "<!-- sandcastle-run -->\nA\n<!-- /sandcastle-run -->", "acme/hub", 7);
   assert.equal(first, "Body\n\nFixes nothing\n\n<!-- sandcastle-run -->\nA\n<!-- /sandcastle-run -->\n");
-  const second = withRunBlock(first, "<!-- sandcastle-run -->\nB\n<!-- /sandcastle-run -->");
+  const second = withRunBlock(first, "<!-- sandcastle-run -->\nB\n<!-- /sandcastle-run -->", "acme/hub", 7);
   assert.equal(second, "Body\n\nFixes nothing\n\n<!-- sandcastle-run -->\nB\n<!-- /sandcastle-run -->\n");
 });
 
 test("withRunBlock: an old block amid the body is cut out, the new one goes last", () => {
-  assert.equal(withRunBlock("Body\n\n<!-- sandcastle-run -->\nA\n<!-- /sandcastle-run -->\n\nTail", "B"), "Body\nTail\n\nB\n");
+  assert.equal(withRunBlock("Body\n\n<!-- sandcastle-run -->\nA\n<!-- /sandcastle-run -->\n\nTail", "B", "acme/hub", 7), "Body\nTail\n\nB\n");
 });
 
 test("withRunBlock: the agent's evidence and its image links stay as they are", () => {
   const body = "## Evidence\n\n| file | % |\n| - | - |\n| a.ts | 90 |\n\n![plot](https://github.com/user-attachments/assets/1)";
-  assert.equal(withRunBlock(body, "B"), `${body}\n\nB\n`);
+  assert.equal(withRunBlock(body, "B", "acme/hub", 7), `${body}\n\nB\n`);
+});
+
+test("withRunBlock: a block that closed the root, replaced by one that does not, leaves no closing line", () => {
+  const closing = runBlock("Models: m.", "acme/hub", 7, hub, [hub], [], {}, allDone, "");
+  const open = runBlock("Models: m.", "acme/hub", 7, hub, [hub], [], {}, pending, "");
+  assert.doesNotMatch(withRunBlock(withRunBlock("Body", closing, "acme/hub", 7), open, "acme/hub", 7), /Closes/);
+});
+
+test("withRunBlock: the agent's lines closing the root go, the rest stays", () => {
+  const body = ["Intro", "Closes #7", "fixes: acme/hub#7", "  Resolved https://github.com/acme/hub/issues/7  ", "- Closes #7.", "Closes #70", "Closes acme/app#7", "This closes #7 once merged.", "Tail"].join("\n");
+  assert.equal(withRunBlock(body, "B", "acme/hub", 7), "Intro\nCloses #70\nCloses acme/app#7\nThis closes #7 once merged.\nTail\n\nB\n");
+  assert.equal(withRunBlock("Body\n\nCloses #7", "B", "acme/hub", 7), "Body\n\nB\n");
 });
 
 const work = (repo: string, text: string, source: Item["source"] = "review"): Item => ({ issue: "", work: text, source, repo, title: text.replace(/\n[\s\S]*$/, ""), branch: `b-${text}` });
@@ -191,5 +239,5 @@ test("reviewSection: everything fixed or nothing found is no section", () => {
 });
 
 test("runBlock: the review section ends the block", () => {
-  assert.equal(runBlock("Models: m.", "acme/hub", 7, hub, [hub], [], {}, [], "## Review"), "<!-- sandcastle-run -->\nModels: m.\n\n## Run\n\nReferences: acme/hub#7, acme/hub#3.\n\n## Review\n<!-- /sandcastle-run -->");
+  assert.equal(runBlock("Models: m.", "acme/hub", 7, hub, [hub], [], {}, pending, "## Review"), "<!-- sandcastle-run -->\nModels: m.\n\n## Run\n\nReferences: acme/hub#7, acme/hub#3.\n\n## Review\n<!-- /sandcastle-run -->");
 });

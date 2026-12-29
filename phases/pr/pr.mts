@@ -77,13 +77,14 @@ const blockedByOf = (home: Repo, issues: readonly number[]): BlockedBy =>
     }),
   );
 
-// Opens or updates the PR of each touched repo in two passes: every PR first, then every body gets the models and the run's PR list and merge order.
+// Opens or updates the PR of each touched repo in two passes: every PR first, then every body gets the models, the run's PR list and merge order, and on the last PR the root's closing line.
 // Returns one line per PR.
 export const pr = async (run: Run, touched: readonly Repo[], planned: readonly Item[]): Promise<string> => {
   const { home } = run.workspace;
   const prs = await inParallel(touched, (repo) => repo.name, (repo) => prOfRepo(run, repo));
 
   const blockedBy = blockedByOf(home, [...new Set(prs.flatMap((pr) => pr.issues))]);
+  const tree = run.kanban.tree();
   const blockOf = (self: Pr): string =>
     runBlock(
       modelsLine(run.context.env.phases),
@@ -93,7 +94,7 @@ export const pr = async (run: Run, touched: readonly Repo[], planned: readonly I
       prs,
       reposWithoutPr(planned.filter(hasIssue), prs.map((pr) => pr.repo)),
       blockedBy,
-      run.kanban.inStatus("Backlog"),
+      tree,
       reviewSection(self.repo, run.record.review()),
     );
   const dir = mkdtempSync(join(tmpdir(), "sandcastle-pr-"));
@@ -101,7 +102,7 @@ export const pr = async (run: Run, touched: readonly Repo[], planned: readonly I
     const repo = repoNamed(run.workspace, pr.repo);
     const { body } = bodySchema.parse(JSON.parse(sh(repo.path, "gh", "pr", "view", pr.url, "--json", "body")));
     const file = join(dir, `${pr.repo}.md`);
-    writeFileSync(file, withRunBlock(body, blockOf(pr)));
+    writeFileSync(file, withRunBlock(body, blockOf(pr), home.slug, run.root));
     sh(repo.path, "gh", "pr", "edit", pr.url, "--body-file", file);
   }
   return prs.map((pr) => `${pr.repo}: ${pr.url}`).join("\n");

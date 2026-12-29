@@ -78,6 +78,9 @@ export const preflight = (options: readonly string[]): readonly string[] => [
 // The root and its sub-issues, each with its Status on the Kanban (null: no card there, no Status set, or one the machine does not know).
 export type Tree = { readonly subIssues: readonly number[]; readonly statuses: ReadonlyMap<number, Status | null> };
 
+// The tree's sub-issues in the Status.
+export const inStatusOf = (tree: Tree, wanted: Status): readonly number[] => tree.subIssues.filter((issue) => tree.statuses.get(issue) === wanted);
+
 const nodeSchema = z.object({
   number: z.number(),
   projectItems: z.object({ nodes: z.array(z.object({ project: z.object({ id: z.string() }), fieldValueByName: z.object({ name: z.string() }).nullable() })) }),
@@ -155,10 +158,7 @@ export const openKanban = (workspace: Workspace, ref: KanbanRef, root: number): 
   const tree = (): Tree => treeOf(gh("api", "graphql", "-f", `query=${TREE}`, "-f", `owner=${slug.owner}`, "-f", `name=${slug.name}`, "-F", `root=${root}`), read.projectId);
   const status = (issue: number): Status | null => tree().statuses.get(issue) ?? null;
   const subIssues = (): readonly number[] => tree().subIssues;
-  const inStatus = (wanted: Status): readonly number[] => {
-    const { subIssues: subs, statuses } = tree();
-    return subs.filter((issue) => statuses.get(issue) === wanted);
-  };
+  const inStatus = (wanted: Status): readonly number[] => inStatusOf(tree(), wanted);
 
   // Adds the issue to the Kanban (an upsert); returns its item id.
   const add = (issue: number): string => idSchema.parse(JSON.parse(project("item-add", number, "--url", `https://github.com/${home.slug}/issues/${issue}`, "--format", "json"))).id;

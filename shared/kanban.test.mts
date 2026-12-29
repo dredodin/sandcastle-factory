@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { next, preflight, reconcileOutcome, treeOf, type Event, type Next, type Outcome } from "./kanban.mjs";
+import { inStatusOf, next, preflight, reconcileOutcome, treeOf, type Event, type Next, type Outcome } from "./kanban.mjs";
 import type { Status } from "./status.mjs";
 
 const set = (status: Status): Next => ({ type: "set", status });
@@ -115,4 +115,10 @@ test("reconcileOutcome: reported outcome against commit count", () => {
     assert.deepEqual(reconcileOutcome({ outcome: reported, note: "n" }, commits), { outcome, note }, `${reported} with ${commits}`);
   }
   assert.equal(reconcileOutcome({ outcome: "already done", note: "" }, 1).note, 'Reported "already done", but the run has commits.');
+});
+
+test("inStatusOf: the sub-issues in the Status, the root left out", () => {
+  const tree = { subIssues: [3, 4, 5], statuses: new Map([[7, "Done"], [3, "Done"], [4, "Backlog"], [5, null]] as const) };
+  assert.deepEqual(inStatusOf(tree, "Done"), [3]);
+  assert.deepEqual(inStatusOf(tree, "Ready for agent"), []);
 });
