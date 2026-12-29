@@ -1,4 +1,4 @@
-export const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+import { escapeRegExp } from "./regexp.mjs";
 
 export type Mode = "take" | "resume";
 

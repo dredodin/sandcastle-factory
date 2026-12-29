@@ -126,7 +126,7 @@ npm run sandcastle -- setup            # change settings, build missing images
 npm run sandcastle -- clean            # remove worktrees and local branches of takes whose root issue is closed (a branch checked out in the main working tree is kept)
 ```
 
-The PR that merges last closes the root: when every sub-issue is Done (a root without sub-issues: every planned repo got a PR), the last PR in the merge order gets `Closes <root URL>` in its Run block; each further PR phase moves the line to the PR that is now last. Merging that PR before the others closes the root early. A sub-issue the factory cannot finish, or whose merge conflicts, goes to Backlog with a comment; the PR's Run block lists them, and no PR closes the root. Every PR's Run block also references the root and its merged sub-issues, plain.
+The last PR in the merge order closes the root, when every sub-issue is Done (no sub-issues: when every planned repo got a PR). Merged before the others, it closes the root early. A sub-issue the factory cannot finish, or whose merge conflicts, goes to Backlog with a comment; the PR's Run block lists them. Every PR's Run block also references the root and its merged sub-issues.
 
 A shell variable overrides its setting for one run: `PLAN_MODEL=sonnet npm run sandcastle -- take 42`.
 
