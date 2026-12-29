@@ -12,7 +12,7 @@ import { enrichPrCommand, verifyCommand } from "../../shared/names.mjs";
 import { inParallel } from "../../shared/parallel.mjs";
 import { mergedIssues } from "../../shared/repo.mjs";
 import { promptPath } from "../../shared/paths.mjs";
-import { blockersFromJson, modelsLine, reposWithoutPr, reviewSection, runBlock, withRunBlock, type BlockedBy, type Pr } from "../../shared/pr-body.mjs";
+import { blockersFromJson, modelsLine, reposWithoutPr, reviewSection, runBlock, withRunBlock, type BlockedBy, type Pr, type RootRef } from "../../shared/pr-body.mjs";
 import { DISCLAIMER, IDLE_TIMEOUT_SECONDS, phaseAgent, type Run } from "../../shared/run.mjs";
 import { sh } from "../../shared/shell.mjs";
 import { repoNamed, type Repo } from "../../shared/workspace.mjs";
@@ -77,7 +77,7 @@ const blockedByOf = (home: Repo, issues: readonly number[]): BlockedBy =>
     }),
   );
 
-// Opens or updates the PR of each touched repo in two passes: every PR first, then every body gets the models, the run's PR list and merge order, and on the last PR the root's closing line.
+// Opens or updates the PR of each touched repo in two passes: every PR first, then the Run block goes into every body.
 // Returns one line per PR.
 export const pr = async (run: Run, touched: readonly Repo[], planned: readonly Item[]): Promise<string> => {
   const { home } = run.workspace;
@@ -85,11 +85,11 @@ export const pr = async (run: Run, touched: readonly Repo[], planned: readonly I
 
   const blockedBy = blockedByOf(home, [...new Set(prs.flatMap((pr) => pr.issues))]);
   const tree = run.kanban.tree();
+  const root: RootRef = { homeSlug: home.slug, root: run.root };
   const blockOf = (self: Pr): string =>
     runBlock(
       modelsLine(run.context.env.phases),
-      home.slug,
-      run.root,
+      root,
       self,
       prs,
       reposWithoutPr(planned.filter(hasIssue), prs.map((pr) => pr.repo)),
@@ -102,7 +102,7 @@ export const pr = async (run: Run, touched: readonly Repo[], planned: readonly I
     const repo = repoNamed(run.workspace, pr.repo);
     const { body } = bodySchema.parse(JSON.parse(sh(repo.path, "gh", "pr", "view", pr.url, "--json", "body")));
     const file = join(dir, `${pr.repo}.md`);
-    writeFileSync(file, withRunBlock(body, blockOf(pr), home.slug, run.root));
+    writeFileSync(file, withRunBlock(body, blockOf(pr), root, repo.slug));
     sh(repo.path, "gh", "pr", "edit", pr.url, "--body-file", file);
   }
   return prs.map((pr) => `${pr.repo}: ${pr.url}`).join("\n");

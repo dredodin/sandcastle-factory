@@ -1,10 +1,10 @@
-// Pure assembly of what the run adds to every PR body: the models and the run's PR list.
+// Pure assembly of the run's part of every PR body.
 import { z } from "zod";
-import { escapeRegExp } from "./branches.mjs";
 import type { Item } from "./item.mjs";
 import { inStatusOf, type Tree } from "./kanban.mjs";
 import { githubUrl } from "./names.mjs";
 import type { ReviewRecord } from "./record.mjs";
+import { escapeRegExp } from "./regexp.mjs";
 import { PHASES, type Phase, type PhaseSetting } from "./env.mjs";
 
 export type Pr = {
@@ -16,6 +16,8 @@ export type Pr = {
 
 // A repo the run planned work in but that got no PR; `open` are its planned issues that stay open.
 export type NoPr = { readonly repo: string; readonly open: readonly number[] };
+
+export type RootRef = { readonly homeSlug: string; readonly root: number };
 
 export type BlockedBy = Readonly<Record<number, readonly number[]>>;
 
@@ -83,14 +85,13 @@ export const reviewSection = (repo: string, review: ReviewRecord): string => {
 export const modelsLine = (phases: Readonly<Record<Phase, PhaseSetting>>): string =>
   `Models: ${PHASES.map((phase) => `${phase} \`${phases[phase].model}\` (${phases[phase].provider}, ${phases[phase].effort})`).join(", ")}.`;
 
-// A root without sub-issues has delivered when every planned repo got a PR.
 const deliveredAll = (tree: Tree, noPr: readonly NoPr[]): boolean =>
   tree.subIssues.length === 0 ? noPr.length === 0 : inStatusOf(tree, "Done").length === tree.subIssues.length;
 
 // The block every PR of the run ends with: the models line, the references to the root and the sub-issues merged into `self`
 // (plain), the run's PR list when it has several PRs or a repo left out, and the sub-issues left in Backlog, which this run did not deliver.
-// The PR that merges last closes the root by full URL when the run delivered all its work: a Jira autolink can eat `owner/repo#N`.
-export const runBlock = (models: string, homeSlug: string, root: number, self: Pr, prs: readonly Pr[], noPr: readonly NoPr[], blockedBy: BlockedBy, tree: Tree, review: string): string => {
+// Closes by full URL: a Jira autolink can eat `owner/repo#N`.
+export const runBlock = (models: string, { homeSlug, root }: RootRef, self: Pr, prs: readonly Pr[], noPr: readonly NoPr[], blockedBy: BlockedBy, tree: Tree, review: string): string => {
   const several = prs.length > 1 || noPr.length > 0;
   const references = [root, ...self.issues].map((issue) => `${homeSlug}#${issue}`).join(", ");
   const order = mergeOrder(prs, blockedBy);
@@ -117,10 +118,11 @@ export const runBlock = (models: string, homeSlug: string, root: number, self: P
 };
 
 // The body with the run block replaced, or appended on a first pass. A line of the agent's that only closes the root goes:
-// the run block alone decides whether this PR closes it.
-export const withRunBlock = (body: string, block: string, homeSlug: string, root: number): string => {
-  const rootRef = [`#${root}`, `${homeSlug}#${root}`, `${githubUrl(homeSlug)}/issues/${root}`].map(escapeRegExp).join("|");
-  const closing = new RegExp(`^[ \\t]*([-*+][ \\t]+)?(close[sd]?|fix(e[sd])?|resolve[sd]?):?[ \\t]+(${rootRef})\\.?[ \\t]*(\\n|$)`, "gim");
+// the run block alone decides whether this PR closes it. `prSlug`: the PR's repo; outside the home repo a bare `#N` is that repo's own issue.
+export const withRunBlock = (body: string, block: string, { homeSlug, root }: RootRef, prSlug: string): string => {
+  const refs = [`${homeSlug}#${root}`, `${githubUrl(homeSlug)}/issues/${root}`, ...(prSlug === homeSlug ? [`#${root}`] : [])];
+  const rootRef = refs.map(escapeRegExp).join("|");
+  const closing = new RegExp(`^[ \\t]*([-*+][ \\t]+)?(close[sd]?|fix(e[sd])?|resolve[sd]?):?[ \\t]+(${rootRef})\\.?[ \\t]*(\\r?\\n|$)`, "gim");
   const stripped = body.replace(new RegExp(`\\n*${START}[\\s\\S]*?${END}\\n*`), "\n").replace(closing, "").trimEnd();
   return `${stripped}\n\n${block}\n`;
 };
