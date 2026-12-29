@@ -120,7 +120,7 @@ export const runBlock = (models: string, { homeSlug, root }: RootRef, self: Pr, 
 // The body with the run block replaced, or appended on a first pass. A line of the agent's that only closes the root goes:
 // the run block alone decides whether this PR closes it. `prSlug`: the PR's repo; outside the home repo a bare `#N` is that repo's own issue.
 export const withRunBlock = (body: string, block: string, { homeSlug, root }: RootRef, prSlug: string): string => {
-  const refs = [`${homeSlug}#${root}`, `${githubUrl(homeSlug)}/issues/${root}`, ...(prSlug === homeSlug ? [`#${root}`] : [])];
+  const refs = [`${homeSlug}#${root}`, `${githubUrl(homeSlug)}/issues/${root}`, `#${root}`].filter((ref) => prSlug === homeSlug || !ref.startsWith("#"));
   const rootRef = refs.map(escapeRegExp).join("|");
   const closing = new RegExp(`^[ \\t]*([-*+][ \\t]+)?(close[sd]?|fix(e[sd])?|resolve[sd]?):?[ \\t]+(${rootRef})\\.?[ \\t]*(\\r?\\n|$)`, "gim");
   const stripped = body.replace(new RegExp(`\\n*${START}[\\s\\S]*?${END}\\n*`), "\n").replace(closing, "").trimEnd();
